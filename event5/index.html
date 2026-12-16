@@ -46,7 +46,7 @@
     /* ===== The laser (white): a pulse runs down the top beam, the spark flares, then a white beam cuts the word "EtchLab" left to right ===== */
     #idle .heroWrap { position: relative; display: inline-block; line-height: 0; margin: 0 0 1.2vh; flex: none; }
     #idle .heroWrap .hero { margin: 0; }
-    #idle .reveal { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); }
+    #idle .reveal { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, transparent 100%); }
     #idle .reveal .hero { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
     #idle .track { position: absolute; left: 50%; top: 0; width: 6px; height: 68.4%; margin-left: -3px; overflow: hidden; pointer-events: none; }
     #idle .pulse { position: absolute; left: 1px; top: 0; width: 4px; height: 20%; border-radius: 2px; opacity: 0; will-change: transform;
@@ -54,12 +54,7 @@
       box-shadow: 0 0 8px 1px rgba(255,255,255,.75), 0 0 20px 3px rgba(170,200,255,.5); }
     #idle .flare { position: absolute; left: 50%; top: 68.4%; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none;
       background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(210,225,255,.45) 22%, rgba(160,190,255,0) 62%); }
-    #idle .beam { position: absolute; left: 0; top: 0; height: 3px; margin-top: -1.5px; transform-origin: left center; opacity: 0; pointer-events: none;
-      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 22%, #fff 100%);
-      filter: drop-shadow(0 0 6px rgba(255,255,255,.9)) drop-shadow(0 0 14px rgba(170,200,255,.6)); }
-    #idle .dot { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; opacity: 0; pointer-events: none;
-      background: radial-gradient(circle, #fff 0%, rgba(255,255,255,.85) 30%, rgba(190,210,255,0) 72%); }
-    @media (prefers-reduced-motion: reduce) { #idle .reveal { clip-path: none; } #idle .pulse, #idle .flare, #idle .beam, #idle .dot { display: none; } }
+    @media (prefers-reduced-motion: reduce) { #idle .reveal { -webkit-mask-image: none; mask-image: none; } #idle .pulse, #idle .flare { display: none; } }
     /* upright tablets: a bit more room for the picture */
     @media (orientation: portrait) { #idle .hero { height: min(36vh, 76vw); height: min(36dvh, 76vw); } #idle .qr { position: static; margin-top: 2.2vh; } #idle .qr .card { height: clamp(110px, 15vh, 190px); } }
     /* short sideways screens */
@@ -71,7 +66,7 @@
   <iframe id="app" name="app" title="Sign-up"></iframe>
 
   <div id="idle" role="button" aria-label="Tap here to engrave live" tabindex="0">
-    <div class="heroWrap" id="heroWrap"><img class="hero" src="etchlab-hero-noword.jpg" alt="EtchLab" draggable="false"><div class="reveal" id="reveal"><img class="hero" src="etchlab-hero.jpg" alt="" draggable="false"></div><div class="track" id="track"><div class="pulse" id="pulse"></div></div><div class="flare" id="flare"></div><div class="beam" id="beam"></div><div class="dot" id="dot"></div></div>
+    <div class="heroWrap" id="heroWrap"><img class="hero" src="etchlab-hero-noword.jpg" alt="EtchLab" draggable="false"><div class="reveal" id="reveal"><img class="hero" src="etchlab-hero.jpg" alt="" draggable="false"></div><div class="track" id="track"><div class="pulse" id="pulse"></div></div><div class="flare" id="flare"></div></div>
     <div class="h"><span>Tap here to</span><b>Engrave <em>live</em></b></div>
     <div class="sub">Your name &middot; your design &middot; laser-engraved while you watch</div>
     <div class="tap"><i></i><i></i><i></i><u></u></div>
@@ -144,15 +139,15 @@
   </script>
 
   <script>
-    // The laser, all white: a pulse runs down the beam at the top, the spark flares, then a white beam cuts the word
-    // "EtchLab" from left to right (the letters appear exactly where the glowing dot is), holds, fades, starts over (4 s pause between each movement).
+    // The laser, all white: a pulse runs down the beam at the top, the spark flares, then the name "EtchLab"
+    // wipes in from left to right, holds, fades, starts over (4 s pause between each movement).
     (function () {
       var $ = function (i) { return document.getElementById(i); };
-      var wrap = $('heroWrap'), rev = $('reveal'), track = $('track'), pulse = $('pulse'), flare = $('flare'), beam = $('beam'), dot = $('dot');
-      if (!wrap || !rev || !beam || !dot) return;
+      var wrap = $('heroWrap'), rev = $('reveal'), track = $('track'), pulse = $('pulse'), flare = $('flare');
+      if (!wrap || !rev) return;
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       var CYCLE = 12100, FALL0 = 0, FALL1 = 1300, DRAW0 = 5300, DRAW1 = 8100, HOLD1 = 11500;   // 4 s of quiet between each movement
-      var SX = 0.5, SY = 0.684, X0 = 0.083, X1 = 0.921, Y = 0.805;
+      var X0 = 0.083, X1 = 0.921;
       function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
       function frame() {
         var w = wrap.offsetWidth, h = wrap.offsetHeight;
@@ -165,17 +160,11 @@
           pulse.style.opacity = (t < FALL1 && t >= FALL0) ? '1' : '0';
           // 2) the spark flares when it lands
           var fl = t - FALL1; flare.style.opacity = (fl > 0 && fl < 700) ? (fl < 120 ? fl / 120 : 1 - (fl - 120) / 580).toFixed(2) : '0';
-          // 3) the beam cuts the word
-          var d = clamp((t - DRAW0) / (DRAW1 - DRAW0)), drawing = t >= DRAW0 && t < DRAW1;
-          var fx = X0 + (X1 - X0) * d;
-          rev.style.clipPath = 'inset(0 ' + ((1 - fx) * 100).toFixed(2) + '% 0 0)';
+          // 3) the name wipes in from left to right with a soft edge (no beam)
+          var d = clamp((t - DRAW0) / (DRAW1 - DRAW0));
+          var e = (X0 - 0.02) + (X1 - X0 + 0.1) * d, mk = 'linear-gradient(90deg, #000 0%, #000 ' + ((e - 0.07) * 100).toFixed(2) + '%, transparent ' + (e * 100).toFixed(2) + '%)';
+          rev.style.webkitMaskImage = mk; rev.style.maskImage = mk;
           rev.style.opacity = t > HOLD1 ? Math.max(0, 1 - (t - HOLD1) / (CYCLE - HOLD1)) : (t < DRAW0 ? 0 : 1);
-          var sx = w * SX, sy = h * SY, tx = w * fx, ty = h * Y, dx = tx - sx, dy = ty - sy;
-          beam.style.left = sx + 'px'; beam.style.top = sy + 'px';
-          beam.style.width = Math.sqrt(dx * dx + dy * dy) + 'px';
-          beam.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
-          dot.style.left = tx + 'px'; dot.style.top = ty + 'px';
-          beam.style.opacity = drawing ? '1' : '0'; dot.style.opacity = drawing ? '1' : '0';
         }
         requestAnimationFrame(frame);
       }
