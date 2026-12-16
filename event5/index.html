@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EtchLab - Tap to engrave</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+  <style>
+    :root { --bg: #050506; --ink: #ededed; --mute: #8a8a92; --teal: #00e5c0; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+      font-family: 'Space Grotesk', -apple-system, Helvetica, Arial, sans-serif; overflow: hidden; }
+    #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    #app { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: none; }
+
+    /* ===== The idle screen: sits on top of the sign-up (which is already loaded underneath) until someone taps ===== */
+    #idle { position: fixed; inset: 0; z-index: 10; background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      padding: 0 5vw; box-sizing: border-box; transition: opacity .28s ease; user-select: none; -webkit-user-select: none; }
+    #idle.gone { opacity: 0; pointer-events: none; }
+    #idle .hero { display: block; height: min(42vh, 58vw); height: min(42dvh, 58vw); width: auto; max-width: 92vw; margin: 0 0 1.2vh; pointer-events: none; }
+    #idle .h { line-height: 1.02; letter-spacing: 0.02em; text-transform: uppercase; }
+    #idle .h span { display: block; font-weight: 500; font-size: clamp(1.4rem, min(4.2vh, 5vw), 3.2rem); color: var(--mute); letter-spacing: 0.22em; }
+    #idle .h b { display: block; font-weight: 700; font-size: clamp(2.4rem, min(9.4vh, 11vw), 7rem); margin-top: 0.5vh; color: #fff; }
+    #idle .h em { font-style: normal; color: var(--teal); text-shadow: 0 0 26px rgba(0,229,192,0.45); }
+    #idle .sub { margin-top: 2.2vh; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 500;
+      font-size: clamp(0.85rem, min(2.3vh, 3vw), 1.5rem); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+    #idle .tap { position: relative; width: 11vh; height: 11vh; min-width: 64px; min-height: 64px; margin-top: 3.4vh; flex: none; pointer-events: none; }
+    #idle .tap i, #idle .tap u { position: absolute; inset: 0; border-radius: 50%; }
+    #idle .tap u { inset: 31%; background: var(--teal); box-shadow: 0 0 22px rgba(0,229,192,0.7); }
+    #idle .tap i { border: 2px solid var(--teal); opacity: 0; animation: ring 2.6s ease-out infinite; }
+    #idle .tap i:nth-child(2) { animation-delay: .87s; }
+    #idle .tap i:nth-child(3) { animation-delay: 1.74s; }
+    @keyframes ring { 0% { transform: scale(.34); opacity: .85; } 100% { transform: scale(1.35); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #idle .tap i { animation: none; opacity: .35; } #idle .tap i:nth-child(2) { transform: scale(.75); } #idle .tap i:nth-child(3) { transform: scale(1); } }
+    #idle .touch { margin-top: 1.6vh; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 500;
+      font-size: clamp(1rem, min(2.8vh, 3.6vw), 1.9rem); letter-spacing: 0.2em; text-transform: uppercase; color: var(--teal); pointer-events: none; }
+    /* Instagram QR: white card (a QR needs a white ground), bottom-right corner on sideways tablets */
+    #idle .qr { position: absolute; right: 3.2vw; bottom: 3.4vh; margin: 0; text-align: center; pointer-events: none; }
+    #idle .qr .card { display: block; margin: 0 auto; background: #fff; border-radius: 14px; padding: 6px; height: clamp(120px, 28vh, 250px); width: auto; box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 10px 30px rgba(0,0,0,0.6); }
+    #idle .qr p { margin: 0 0 1vh; font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-weight: 500; font-size: clamp(0.7rem, min(1.9vh, 2.4vw), 1.15rem); letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
+    /* sideways: the text column stays clear of the QR (which sits in the right corner) */
+    @media (orientation: landscape) { #idle .sub, #idle .touch, #idle .h { max-width: calc(100vw - 2 * (clamp(100px, 23.3vh, 208px) + 12px + 3.2vw + 28px)); } }
+    /* upright tablets: a bit more room for the picture */
+    @media (orientation: portrait) { #idle .hero { height: min(36vh, 76vw); height: min(36dvh, 76vw); } #idle .qr { position: static; margin-top: 2.2vh; } #idle .qr .card { height: clamp(110px, 15vh, 190px); } }
+    /* short sideways screens */
+    @media (max-height: 560px) { #idle .hero { height: 34vh; } #idle .sub { margin-top: 1.2vh; } #idle .tap { margin-top: 1.6vh; } #idle .touch { margin-top: 1vh; } }
+  </style>
+</head>
+<body>
+  <div id="msg">Loading...</div>
+  <iframe id="app" name="app" title="Sign-up"></iframe>
+
+  <div id="idle" role="button" aria-label="Tap here to engrave live" tabindex="0">
+    <img class="hero" src="etchlab-hero.jpg" alt="EtchLab" draggable="false">
+    <div class="h"><span>Tap here to</span><b>Engrave <em>live</em></b></div>
+    <div class="sub">Your name &middot; your design &middot; laser-engraved while you watch</div>
+    <div class="tap"><i></i><i></i><i></i><u></u></div>
+    <div class="touch">Touch here to start engraving</div>
+    <div class="qr"><p>Follow us</p><img class="card" src="instagram-qr.jpg" alt="Instagram QR code for @etchlabdesign" draggable="false"></div>
+  </div>
+
+  <script>
+    // Same wrapper as the other tablet slots. The one file you edit is link.txt.
+    // This page shows the sign-up INSIDE itself (full-screen frame), which hides Google's
+    // "created by a Google Apps Script user" bar. The sign-up page, opened with ?embed=1,
+    // asks this page (postMessage) to load its next screen in the same frame.
+    // On top of that, the EtchLab idle screen covers the sign-up until someone taps it;
+    // the sign-up is already loaded underneath, so the tap shows it at once.
+    // Add ?go=1 to the address to skip the idle screen (for testing).
+    var BASE = "";
+    var frame = document.getElementById("app");
+    var idle = document.getElementById("idle");
+    function show() { document.getElementById("msg").style.display = "none"; frame.style.display = "block"; }
+    function wake() { idle.classList.add("gone"); setTimeout(function () { idle.style.display = "none"; }, 320); }
+    idle.addEventListener("click", wake);
+    idle.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") wake(); });
+    if (/[?&]go=1\b/.test(location.search)) { idle.style.display = "none"; }
+
+    window.addEventListener("message", function (ev) {
+      var d = ev.data;
+      if (!d || d.lnh !== 1 || !BASE) return;
+      var u, b;
+      try { u = new URL(d.action); b = new URL(BASE); } catch (x) { return; }
+      // Only ever load the event's own sign-up address (set in link.txt).
+      if (u.origin + u.pathname !== b.origin + b.pathname) return;
+      u.searchParams.set("embed", "1");
+      var fields = d.fields || [];
+      if (d.method === "post") {
+        var form = document.createElement("form");
+        form.method = "post"; form.action = u.toString(); form.target = "app"; form.style.display = "none";
+        fields.forEach(function (kv) {
+          var i = document.createElement("input");
+          i.type = "hidden"; i.name = kv[0]; i.value = kv[1]; form.appendChild(i);
+        });
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+      } else {
+        fields.forEach(function (kv) { u.searchParams.set(kv[0], kv[1]); });
+        frame.src = u.toString();
+      }
+      try { ev.source.postMessage({ lnhAck: 1 }, "*"); } catch (x) {}
+    });
+
+    fetch("link.txt?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.text(); })
+      .then(function (url) {
+        url = url.trim();
+        if (url && !/^https?:\/\//i.test(url)) { url = "https://" + url; }
+        if (!url) {
+          document.getElementById("msg").textContent = "No link set yet - edit link.txt on GitHub.";
+          return;
+        }
+        BASE = url;
+        var u = new URL(url);
+        u.searchParams.set("embed", "1");
+        frame.onload = show;
+        frame.src = u.toString();
+        setTimeout(show, 6000);
+      })
+      .catch(function () {
+        document.getElementById("msg").textContent = "Couldn't load the link - check the tablet's WiFi.";
+      });
+  </script>
+</body>
+</html>
