@@ -145,13 +145,13 @@
 
   <script>
     // The laser, all white: a pulse runs down the beam at the top, the spark flares, then a white beam cuts the word
-    // "EtchLab" from left to right (the letters appear exactly where the glowing dot is), holds, fades, starts over.
+    // "EtchLab" from left to right (the letters appear exactly where the glowing dot is), holds, fades, starts over (4 s pause between each movement).
     (function () {
       var $ = function (i) { return document.getElementById(i); };
       var wrap = $('heroWrap'), rev = $('reveal'), track = $('track'), pulse = $('pulse'), flare = $('flare'), beam = $('beam'), dot = $('dot');
       if (!wrap || !rev || !beam || !dot) return;
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var CYCLE = 7000, FALL0 = 0, FALL1 = 1300, DRAW0 = 1500, DRAW1 = 4300, HOLD1 = 6400;
+      var CYCLE = 12100, FALL0 = 0, FALL1 = 1300, DRAW0 = 5300, DRAW1 = 8100, HOLD1 = 11500;   // 4 s of quiet between each movement
       var SX = 0.5, SY = 0.684, X0 = 0.083, X1 = 0.921, Y = 0.805;
       function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
       function frame() {
