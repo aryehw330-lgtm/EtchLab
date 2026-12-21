@@ -5,72 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Line board</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0b0910; color: #fff;
-      font-family: -apple-system, Helvetica, Arial, sans-serif; }
-    #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      text-align: center; padding: 20px; }
-    #app { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: none; }
+    html, body { margin: 0; height: 100%; background: #0a0f13; color: #eef5f3;
+      font-family: -apple-system, Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent; }
+    #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+    #hot { position: fixed; top: 0; left: 0; width: 110px; height: 110px; z-index: 5; display: none; }
+    .scr { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; background: radial-gradient(120% 90% at 85% -10%, #142630 0%, #0a0f13 55%); z-index: 9; overflow: auto; }
+    .scr.on { display: flex; }
+    h1 { font: 700 34px/1.1 'Arial Narrow', Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+    p { color: #8fa4a9; font-size: 18px; margin: 0 0 20px; max-width: 520px; }
+    .dots { display: flex; gap: 14px; margin: 8px 0 22px; }
+    .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #5b707a; }
+    .dots i.f { background: #2ee6c5; border-color: #2ee6c5; }
+    .pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 12px; }
+    .pad button, .ev, .lnk { font: 700 28px 'Arial Narrow', Arial, sans-serif; color: #eef5f3; background: #18232c; border: 1px solid #24333d;
+      border-radius: 14px; cursor: pointer; }
+    .pad button { height: 70px; }
+    .pad button:active, .ev:active { background: #2b3d49; }
+    .lnk { font-size: 18px; letter-spacing: .08em; text-transform: uppercase; padding: 12px 22px; margin-top: 22px; background: transparent; }
+    #list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; width: min(900px, 100%); margin-top: 8px; }
+    .ev { padding: 22px 16px; font-size: 26px; line-height: 1.15; }
+    #msg { color: #ffb347; min-height: 24px; font-size: 18px; margin-top: 10px; }
+    @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+    .shake { animation: shake .4s; }
   </style>
 </head>
 <body>
-  <div id="msg">Loading...</div>
-  <iframe id="app" name="app" title="Line board"></iframe>
+  <iframe id="app" title="Line board"></iframe>
+  <div id="hot"></div>
+
+  <div class="scr" id="pinScr">
+    <h1 id="pinTitle">Staff only</h1>
+    <p id="pinSub">Enter the PIN to choose which event this tablet shows.</p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+    <div id="msg"></div>
+    <button class="lnk" id="pinCancel" style="display:none">Cancel</button>
+  </div>
+
+  <div class="scr" id="listScr">
+    <h1>Which event?</h1>
+    <p>Tap the event this tablet should show.</p>
+    <div id="list"></div>
+    <div id="lmsg" style="color:#ffb347;margin-top:14px;font-size:18px"></div>
+    <button class="lnk" id="listCancel" style="display:none">Cancel</button>
+  </div>
+
   <script>
-    // The one file you edit is link.txt. This page shows the sign-up INSIDE
-    // itself (full-screen frame) instead of sending the tablet to Google's
-    // address, which hides Google's "created by a Google Apps Script user" bar.
-    // The sign-up page, opened with ?embed=1, asks this page (postMessage) to
-    // load its next screen (after Submit, "Submit another item", "Check your
-    // spot") in the same frame, so the tablet never leaves this page.
-    var BASE = "";
-    var frame = document.getElementById("app");
-    function show() { document.getElementById("msg").style.display = "none"; frame.style.display = "block"; }
-
-    window.addEventListener("message", function (ev) {
-      var d = ev.data;
-      if (!d || d.lnh !== 1 || !BASE) return;
-      var u, b;
-      try { u = new URL(d.action); b = new URL(BASE); } catch (x) { return; }
-      // Only ever load the event's own sign-up address (set in link.txt).
-      if (u.origin + u.pathname !== b.origin + b.pathname) return;
-      u.searchParams.set("embed", "1");
-      var fields = d.fields || [];
-      if (d.method === "post") {
-        var form = document.createElement("form");
-        form.method = "post"; form.action = u.toString(); form.target = "app"; form.style.display = "none";
-        fields.forEach(function (kv) {
-          var i = document.createElement("input");
-          i.type = "hidden"; i.name = kv[0]; i.value = kv[1]; form.appendChild(i);
-        });
-        document.body.appendChild(form);
-        form.submit();
-        document.body.removeChild(form);
-      } else {
-        fields.forEach(function (kv) { u.searchParams.set(kv[0], kv[1]); });
-        frame.src = u.toString();
-      }
-      try { ev.source.postMessage({ lnhAck: 1 }, "*"); } catch (x) {}
-    });
-
-    fetch("link.txt?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.text(); })
-      .then(function (url) {
-        url = url.trim();
-        if (url && !/^https?:\/\//i.test(url)) { url = "https://" + url; }
-        if (!url) {
-          document.getElementById("msg").textContent = "No link set yet - edit link.txt on GitHub.";
-          return;
-        }
-        BASE = url;
-        var u = new URL(url);
-        u.searchParams.set("embed", "1");
-        frame.onload = show;
-        frame.src = u.toString();
-        setTimeout(show, 6000);
-      })
-      .catch(function () {
-        document.getElementById("msg").textContent = "Couldn't load the link - check the tablet's WiFi.";
+    // This page is the same for every tablet. Each tablet remembers which event YOU picked (on the
+    // tablet itself). To change it, press and hold the top-left corner of the board for 3 seconds,
+    // enter the staff PIN, and pick another event. Guests never see the list of events.
+    var SWITCH = "https://script.google.com/macros/s/AKfycbz9186L3zfdLvdjCcF0f--UpK9dJQGrYK-ic-7hgdvzBI7UO3Sq-BPU6kLHPHDx4Ni1Zg/exec";
+    var KEY = "lnhBoardChoice";
+    var frame = document.getElementById("app"), hot = document.getElementById("hot");
+    var pin = "", loaded = false;
+    function $(i) { return document.getElementById(i); }
+    function get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return mem; } }
+    var mem = null;
+    function put(v) { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+    function screen(id) { ["pinScr", "listScr"].forEach(function (s) { $(s).classList.toggle("on", s === id); }); }
+    function showBoard(url) {
+      screen(null); frame.style.display = "block"; hot.style.display = "block";
+      if (frame.getAttribute("data-u") !== url) { frame.setAttribute("data-u", url); frame.src = url; }
+    }
+    function openPin() {
+      pin = ""; dots(); $("msg").textContent = ""; $("pinCancel").style.display = get() ? "inline-block" : "none";
+      screen("pinScr");
+    }
+    function dots() { var d = $("dots").children; for (var i = 0; i < 4; i++) d[i].className = i < pin.length ? "f" : ""; }
+    (function () {
+      var p = $("pad");
+      ["1","2","3","4","5","6","7","8","9","","0","\u232B"].forEach(function (k) {
+        var b = document.createElement("button"); b.textContent = k; if (!k) b.style.visibility = "hidden";
+        b.onclick = function () { if (k === "\u232B") pin = pin.slice(0, -1); else if (k && pin.length < 4) pin += k; dots(); if (pin.length === 4) check(); };
+        p.appendChild(b);
       });
+    })();
+    function post(body, ok, bad) {
+      fetch(SWITCH, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" })
+        .then(function (r) { return r.json(); }).then(ok).catch(bad);
+    }
+    function check() {
+      $("msg").textContent = "Checking...";
+      post({ pin: pin }, function (r) {
+        if (r && r.ok) { $("msg").textContent = ""; list(r.events || []); return; }
+        pin = ""; dots(); $("dots").classList.remove("shake"); void $("dots").offsetWidth; $("dots").classList.add("shake");
+        $("msg").textContent = (r && r.locked) ? "Too many tries. Wait " + Math.ceil((r.wait || 600) / 60) + " minutes." : "Wrong PIN. Try again.";
+      }, function () { pin = ""; dots(); $("msg").textContent = "Could not reach the server. Check the tablet's WiFi and try again."; });
+    }
+    function list(evs) {
+      var box = $("list"); box.textContent = ""; $("lmsg").textContent = "";
+      if (!evs.length) $("lmsg").textContent = "No events found yet.";
+      evs.forEach(function (e) {
+        var b = document.createElement("button"); b.className = "ev"; b.textContent = e.name;
+        b.onclick = function () { put({ name: e.name, url: e.url }); showBoard(e.url); };
+        box.appendChild(b);
+      });
+      $("listCancel").style.display = get() ? "inline-block" : "none";
+      screen("listScr");
+    }
+    $("pinCancel").onclick = $("listCancel").onclick = function () { var c = get(); if (c) showBoard(c.url); };
+    // press and hold the top-left corner for 3 seconds
+    var t = 0;
+    hot.addEventListener("pointerdown", function () { clearTimeout(t); t = setTimeout(openPin, 3000); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { hot.addEventListener(n, function () { clearTimeout(t); }); });
+    hot.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    var c0 = get();
+    if (c0 && c0.url) showBoard(c0.url); else openPin();
   </script>
 </body>
 </html>
